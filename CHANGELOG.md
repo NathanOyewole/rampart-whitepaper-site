@@ -1,5 +1,10 @@
 # Rampart whitepaper — public build changelog
 
+## 30 November 2026 — heading and render safety
+
+- Published heading promotion and critical inline CSS fallback.
+
+
 ## 30 November 2026 — initial build
 
 - Published the generated whitepaper site with 19 numbered sections.
