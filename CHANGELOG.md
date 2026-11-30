@@ -1,5 +1,10 @@
 # Rampart whitepaper — public build changelog
 
+## 30 November 2026 — remove duplicate header breadcrumb
+
+- Published header cleanup: brand is `RAMPART`, hero holds the `Whitepaper` heading.
+
+
 ## 30 November 2026 — heading and render safety
 
 - Published heading promotion and critical inline CSS fallback.
