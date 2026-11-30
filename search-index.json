@@ -1,0 +1,135 @@
+[
+  {
+    "id": "abstract",
+    "title": "Abstract",
+    "summary": "Living thesis: what Rampart is and what it does not claim.",
+    "url": "https://nathanoyewole.github.io/rampart-whitepaper-site/#abstract",
+    "text": "Rampart is a Solana program that holds an agent's trading capital in a program-owned account. The agent signs a spend request. The program evaluates the request before lamports move. A failed guard reverts the instruction atomically; the agent key cannot sign a withdrawal. The thesis is one line: **the agent signs, the program decides.** This is a living public draft. It separates what is deployed, what is in source, and what is deliberately not claimed. It is devnet-only. There is no mainnet deployment, no token and no user funds."
+  },
+  {
+    "id": "problem",
+    "title": "Problem",
+    "summary": "Why autonomous spend authority needs on-chain enforcement.",
+    "url": "https://nathanoyewole.github.io/rampart-whitepaper-site/#problem",
+    "text": "### Agents already hold spend keys An autonomous trading agent needs keys to act. If that key is fully trusted, a compromised agent, a bad model output or a manipulated prompt can request a drain. Off-chain policy is a promise; on-chain policy is an instruction that can refuse. ### Off-chain trust is not enforcement A dashboard check, a server-side allowlist or a model guardrail can be bypassed by the same key that signs the transaction. Rampart puts the boundary in the instruction that moves lamports. ### The required shape - capital sits in a program-controlled account, not the agent wallet - owner defines policy and registers agents - agent can request, not withdraw - refusal is an on-chain revert with a stable error code"
+  },
+  {
+    "id": "thesis",
+    "title": "Thesis and principles",
+    "summary": "The principles behind the design.",
+    "url": "https://nathanoyewole.github.io/rampart-whitepaper-site/#thesis",
+    "text": "- **Program-enforced boundary.** The check lives where value moves. - **Owner-only control.** Deposits, withdrawals, policy changes, freeze and feed pinning belong to the owner. - **Untrusted agent.** The agent is a caller, never a custodian. - **Honesty over theatre.** Source-only work is labelled source-only. Deployed limits are not inflated by undeployed code. - **Devnet first.** Mainnet requires evidence, review and an explicit owner decision. Rampart is not new cryptography. It is a narrow, auditable control path for autonomous capital."
+  },
+  {
+    "id": "enforcement",
+    "title": "What enforcement means",
+    "summary": "What on-chain enforcement actually means.",
+    "url": "https://nathanoyewole.github.io/rampart-whitepaper-site/#enforcement",
+    "text": "A transfer request is evaluated inside `guarded_transfer`. The program reads vault state and policy, checks the destination against the allowlist, checks per-transaction and per-epoch caps, checks freeze and timelock state, then either moves lamports or reverts. ``` agent signs request -> program loads vault + policy -> allowlist / caps / state checks -> ALLOW: transfer executes -> REJECT: instruction reverts, funds stay put ``` >> The agent cannot override an on-chain refusal. There is no review queue and no partial execution."
+  },
+  {
+    "id": "architecture",
+    "title": "System architecture",
+    "summary": "The on-chain objects and who controls them.",
+    "url": "https://nathanoyewole.github.io/rampart-whitepaper-site/#architecture",
+    "text": "### Core objects | Object | Role | Control | |---|---|---| | Vault PDA | Holds capital | Program-controlled | | Treasury | Destination for permitted transfers | Owner allowlist | | Owner | Configures and withdraws | Owner signature | | Agent | Requests guarded transfers | Registered key only | | Policy | Caps, allowlist, timelock state | Owner, timelocked | | Price feed | Read-only oracle input | Pinned at init in source | ### Trust boundaries The owner is trusted. The agent is untrusted. The program is the boundary. The public demo's sponsor wallet is server-side and rate-limited; visitors never connect a wallet."
+  },
+  {
+    "id": "lifecycle",
+    "title": "Instruction lifecycle",
+    "summary": "The state machine from vault creation to guarded transfer.",
+    "url": "https://nathanoyewole.github.io/rampart-whitepaper-site/#lifecycle",
+    "text": "1. Owner initializes a vault with a price feed and reference state. 2. Owner registers an authorized agent. 3. Owner proposes a policy: caps, allowlist and effective delay. 4. After timelock, policy becomes effective. 5. Agent submits a guarded transfer request. 6. Program checks and accepts or rejects atomically. 7. Owner can freeze the vault; withdrawal remains owner-only. `refresh_reference` and `guarded_dbc_transfer` exist in source and CI but not in the pinned binary."
+  },
+  {
+    "id": "deployed",
+    "title": "Deployed guarantees",
+    "summary": "Controls enforced by the pinned devnet binary.",
+    "url": "https://nathanoyewole.github.io/rampart-whitepaper-site/#deployed",
+    "text": "| Control | Effect | Code | |---|---|---| | Destination allowlist | Rejects unapproved destinations | 6004 | | Per-transaction cap | Rejects oversized single transfer | 6007 | | Per-epoch cap | Rejects spend beyond epoch limit | 6008 | | Frozen vault | Rejects transfers while frozen | 6001 | | Inactive agent | Rejects unregistered agent | 6003 | | Treasury destination | Rejects treasury as destination | 6005 | | Zero amount | Rejects zero transfer | 6006 | | Early policy apply | Rejects policy before timelock | 6016 | ~> The published `DailyCapExceeded` name means an epoch cap, not a calendar day."
+  },
+  {
+    "id": "evidence",
+    "title": "Refusal evidence",
+    "summary": "One signed refusal and what it proves.",
+    "url": "https://nathanoyewole.github.io/rampart-whitepaper-site/#evidence",
+    "text": "A devnet transaction demonstrates `DestinationNotAllowed`, program error 6004. The attempted destination was outside the vault allowlist. The instruction reverted. ``` 5fTWxABNmeveksHH3vhcfNbTMkfMez8fXR9eiUVRWSJzhZiG5n1VFse2xk5ZS75pP2HJd8ZLyEZWafwH7ZuHDhqg ``` The guard matrix contains ten finalized cases covering baseline acceptance and nine refusals. The result is not \u201cevery guard is proven.\u201d It is \u201cthese ten cases were executed against this pinned binary.\u201d >> This transaction proves the allowlist refusal only. It does not independently prove USD caps, price guards or DBC."
+  },
+  {
+    "id": "oracle",
+    "title": "Oracle boundary",
+    "summary": "The deployed decoder defect and the source-side fix.",
+    "url": "https://nathanoyewole.github.io/rampart-whitepaper-site/#oracle",
+    "text": "The deployed Pyth decoder predates the corrected field offsets. Its price-band and halted-feed checks are not claimed as reliable protections. Rampart therefore excludes the price path from published guard results. - corrected source reads aggregate price at `0xD0`, not the EMA field - source pins feed identity at init - source rejects prices older than 150 slots - `refresh_reference` is owner-only and uses the same pinned feed ~> All of the above are source-only until a verified deployment or new program ID."
+  },
+  {
+    "id": "dbc",
+    "title": "DBC boundary",
+    "summary": "The Meteora DBC curve guard is source-only.",
+    "url": "https://nathanoyewole.github.io/rampart-whitepaper-site/#dbc",
+    "text": "`guarded_dbc_transfer` and the 20\u201380% tradeable curve band are in source and CI, not in the pinned devnet binary. `PoolTooLate` is 6025. Rampart gates and releases capital. It does not call Meteora. A swap would require the pool authority to sign, so the source path does not execute swaps. >> Do not describe DBC protection as live. A DBC path needs a verified deployment or a new program ID."
+  },
+  {
+    "id": "threat",
+    "title": "Threat model",
+    "summary": "Who is trusted, who is not, and what Rampart defends.",
+    "url": "https://nathanoyewole.github.io/rampart-whitepaper-site/#threat",
+    "text": "- **Trusted:** vault owner, program authority - **Untrusted:** registered agent key - **Boundary:** program instruction before lamports move - **Operational:** sponsor wallet and RPC configuration stay server-side - **Out of scope:** mainnet custody, private keys in chat, token economics, frontend phishing, compromised owner key A compromised agent can request a drain. It cannot sign one. That is the entire security claim."
+  },
+  {
+    "id": "risks",
+    "title": "Risks and limitations",
+    "summary": "Known residual risks and current mitigations.",
+    "url": "https://nathanoyewole.github.io/rampart-whitepaper-site/#risks",
+    "text": "| Risk | Current mitigation | Residual | |---|---|---| | Deployed price decoder defect | Price path excluded from results | No reliable deployed price guard | | Source-only DBC and refresh | Labelled clearly | Not live protection | | Upgradeable program | Digest pin + two-RPC verifier | Authority can change binary | | Devnet sponsor | Rate limits + server-side keys | Demo not production | | Agent compromise | Allowlist, caps, freeze | Owner response still required | | Upgrade path drift | Migration plan | Not executed until Week 2 |"
+  },
+  {
+    "id": "non-claims",
+    "title": "Explicit non-claims",
+    "summary": "What Rampart does not claim.",
+    "url": "https://nathanoyewole.github.io/rampart-whitepaper-site/#non-claims",
+    "text": "- no mainnet deployment - no users, no TVL, no product-market fit claim - no formal external audit claim - no immutable or final deployed binary - no reliable deployed price guard - no live DBC or `refresh_reference` protection - no token, tokenomics or investment thesis - no wallet connection requirement for site visitors - no automatic migration between program IDs >> If a claim is not tied to the pinned binary, a signed transaction or clearly labelled source, it is not a Rampart claim."
+  },
+  {
+    "id": "verification",
+    "title": "Verification method",
+    "summary": "Independent commands a reader can run.",
+    "url": "https://nathanoyewole.github.io/rampart-whitepaper-site/#verification",
+    "text": "``` python3 scripts/verify-deployment.py cargo test -p rampart pnpm --dir client run typecheck ``` The verifier reads ProgramData from two devnet RPCs and checks slot, authority and ELF digest. CI runs it on push, pull request and daily. `/api/status` reports the same pin through the live product site. - program: 6Ea4SqpMwVE57cghBU4LqhZBSs573cQ8o8FXDitKUHEr - slot: 502362992 - authority: 2QXPxqAR41JEDdPgdQp2MX3S4F26xNAX4uDn2sqtvS5h - digest: 78655ed3c76acc7291c832790daabdf103c87898f7bbcff4d6b63f5052cace59"
+  },
+  {
+    "id": "comparison",
+    "title": "Comparison",
+    "summary": "Where Rampart sits among nearby approaches.",
+    "url": "https://nathanoyewole.github.io/rampart-whitepaper-site/#comparison",
+    "text": "| Approach | Boundary | What Rampart changes | |---|---|---| | Plain multisig | Human signers | No human co-signer for each agent spend | | Proxy policy contract | EVM-style proxy | Solana-native instruction-level check | | Off-chain approval server | Server policy | Refusal is an on-chain revert | | Trust-the-agent key | No boundary | Agent key cannot own or withdraw capital | Rampart does not replace a multisig, an audit or a risk engine. It constrains what a spend key can do after authorization."
+  },
+  {
+    "id": "migration",
+    "title": "Migration plan",
+    "summary": "The handover plan from the pinned binary to a corrected program.",
+    "url": "https://nathanoyewole.github.io/rampart-whitepaper-site/#migration",
+    "text": "The next deployment can either upgrade the pinned program through authority `2QXP\u2026` after digest verification, or deploy a new devnet program ID. For a new program ID, an owner freezes or stops the old vault, withdraws through the owner-only path, re-initializes on the new ID, re-pins the feed, re-registers the agent, restores policy and deposits again. Integrators update client config, SDK program ID, pin file, status endpoint, docs and explorer links. The old ID stays readable and marked deprecated. ~> If the new program fails, stop use. Do not claim the old binary is safe."
+  },
+  {
+    "id": "roadmap",
+    "title": "Roadmap",
+    "summary": "Devnet-first sequence and gates.",
+    "url": "https://nathanoyewole.github.io/rampart-whitepaper-site/#roadmap",
+    "text": "| Phase | Focus | Gate | |---|---|---| | Week 1 | Source fixes, docs drift, release check | Verifier PASS and clean docs | | Week 2 | Corrected devnet program, new pin, guard matrix | Pin match and ten verified cases | | Week 3 | One agent-framework integration | Optional path, no custody change | | Week 4 | External review scope, release candidate | Findings to owner first | Mainnet requires a separate decision after evidence, review and owner approval. It is not scheduled here."
+  },
+  {
+    "id": "closing",
+    "title": "Closing",
+    "summary": "The one-line closing position.",
+    "url": "https://nathanoyewole.github.io/rampart-whitepaper-site/#closing",
+    "text": "Settlement can stay public while agent spending stays bounded. Rampart builds the policy wall beside the agent key: the agent requests, the program decides, and the owner keeps the only withdrawal path. Devnet. Verifiable. Source-only work clearly marked. No token."
+  },
+  {
+    "id": "appendix",
+    "title": "Appendix",
+    "summary": "Identifiers, codes and commands.",
+    "url": "https://nathanoyewole.github.io/rampart-whitepaper-site/#appendix",
+    "text": "| Item | Value | |---|---| | Program | 6Ea4SqpMwVE57cghBU4LqhZBSs573cQ8o8FXDitKUHEr | | ProgramData | H8Yu9Big2ui1fUfLLhppew7WErFGDW2E4v9Huvt9d74Z | | Deployment slot | 502362992 | | Authority | 2QXPxqAR41JEDdPgdQp2MX3S4F26xNAX4uDn2sqtvS5h | | Mock oracle | 2xbNzbkEZ65hLzi9TgdMBcncup6a5CA1qi3QLVTrwQ2p | | Docs | nathanoyewole.github.io/rampart-docs-site | | Status | rampart.pxxl.click/status | | Source | github.com/hqBrimax/rampart | Refusal codes: 6001, 6003, 6004, 6005, 6006, 6007, 6008, 6016 deployed; 6025, 6026, 6027 source-only."
+  }
+]

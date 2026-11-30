@@ -1,0 +1,7 @@
+# Rampart whitepaper
+
+Source: https://nathanoyewole.github.io/rampart-whitepaper-site/
+
+- [Whitepaper](https://nathanoyewole.github.io/rampart-whitepaper-site/): The agent signs, the program decides.
+- [Docs](https://nathanoyewole.github.io/rampart-docs-site/)
+- [Status](https://rampart.pxxl.click/status)
