@@ -1,5 +1,10 @@
 # Rampart whitepaper — public build changelog
 
+## 30 November 2026 — remove status strip
+
+- Published removal of the top status strip.
+
+
 ## 30 November 2026 — remove duplicate header breadcrumb
 
 - Published header cleanup: brand is `RAMPART`, hero holds the `Whitepaper` heading.
